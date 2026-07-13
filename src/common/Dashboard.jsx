@@ -182,6 +182,36 @@ export default function Dashboard() {
   const selectedRole = chooseRole(userRoles, dashboardRole);
   const dashboard = dashboards[selectedRole] || defaultDashboard;
 
+  if (selectedRole === "STUDENT") {
+    return (
+      <PermissionGuard permission="DASHBOARD_VIEW">
+        <div className="mb-8 p-8 bg-gradient-to-r from-primary-600 to-secondary-500 rounded-2xl shadow-xl text-white">
+          <p className="text-primary-100 font-semibold tracking-wider uppercase text-sm mb-2">{labelFromRole(selectedRole)}</p>
+          <h2 className="text-4xl font-extrabold mb-3">{dashboard.title}</h2>
+          <p className="text-lg text-primary-50 opacity-90">{dashboard.subtitle}</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {dashboard.stats.map(([title, value]) => (
+            <div className="bg-white rounded-xl shadow-md border border-neutral-100 p-6 flex flex-col justify-between hover:shadow-lg transition-shadow duration-300" key={title}>
+              <span className="text-neutral-500 text-sm font-semibold uppercase tracking-wider mb-2">{title}</span>
+              <strong className="text-3xl font-bold text-primary-600">{value}</strong>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {dashboard.panels.map(([title, body]) => (
+            <div className="bg-white rounded-xl shadow-md border border-neutral-100 p-6 hover:border-primary-200 transition-colors duration-300" key={title}>
+              <h3 className="text-xl font-bold text-neutral-800 mb-3">{title}</h3>
+              <p className="text-neutral-600 leading-relaxed">{body}</p>
+            </div>
+          ))}
+        </div>
+      </PermissionGuard>
+    );
+  }
+
   return (
     <PermissionGuard permission="DASHBOARD_VIEW">
       <div className="dashboard-head">
