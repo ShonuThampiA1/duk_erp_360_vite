@@ -1,0 +1,44 @@
+import React,{useEffect,useState}from"react";import{Link}from"react-router-dom";import{API}from"../../shared/api";import{PermissionGuard}from"../../shared/auth";
+import { usePageActions } from "../../shared/pageAccess";
+
+const empty={semesterNo:"",semesterName:"",isActive:true};
+
+export default function Semesters(){const can=usePageActions();
+  const[rows,setRows]=useState([]);
+  const[form,setForm]=useState(empty);
+  const[editing,setEditing]=useState(null);
+  const[error,setError]=useState("");
+  const[loading,setLoading]=useState(false);
+  const load=()=>API.get("/api/academic/semesters").then(r=>setRows(r.data));
+  useEffect(()=>{load().catch(()=>setError("Unable to load semesters"))},[]);
+  function change(e){
+    const{name,value,type,checked}=e.target;
+    setForm({...form,[name]:type==="checkbox"?checked:value});
+  }
+  function reset(){setForm(empty);setEditing(null);setError("");}
+  function edit(s){
+    setEditing(s.semester_id);
+    setForm({semesterNo:s.semester_no||"",semesterName:s.semester_name||"",isActive:s.is_active!==false});
+    setError("");
+  }
+  async function save(e){if(editing?!can("EDIT"):!can("CREATE")){setError("You do not have permission to do this.");return;}
+    e.preventDefault();
+    const no=Number(form.semesterNo);
+    if(!Number.isInteger(no)||no<1) return setError("Semester number is required");
+    setLoading(true);setError("");
+    try{
+      const body={semesterNo:no,semesterName:form.semesterName.trim(),isActive:form.isActive};
+      if(editing) await API.put(`/api/academic/semesters/${editing}`,body);
+      else await API.post("/api/academic/semesters",body);
+      reset();await load();
+    }catch(err){setError(err.response?.data?.message||"Unable to save semester")}
+    finally{setLoading(false)}
+  }
+  async function remove(id){if(!can("DELETE")){setError("You do not have permission to do this.");return;}
+    if(!confirm("Delete this semester?")) return;
+    setError("");
+    try{await API.delete(`/api/academic/semesters/${id}`);await load()}
+    catch(err){setError(err.response?.data?.message||"Unable to delete semester")}
+  }
+  return <PermissionGuard permission="ACADEMIC_VIEW"><h2>Academic</h2><div className="subnav"><Link to="/academic">Courses</Link><Link to="/academic/academic-years">Academic Years</Link><Link to="/academic/intakes">Intakes</Link><Link to="/academic/semesters">Semesters</Link><Link to="/academic/programme-categories">Programme Categories</Link><Link to="/academic/campuses">Campuses</Link><Link to="/academic/schools">Schools</Link><Link to="/academic/departments">Departments</Link></div><h3>Semesters</h3><form className="card form-grid" onSubmit={save}><div><label>Semester No</label><input type="number" min="1" name="semesterNo" value={form.semesterNo} onChange={change}/></div><div><label>Name</label><input name="semesterName" value={form.semesterName} onChange={change}/></div><label className="check"><input type="checkbox" name="isActive" checked={form.isActive} onChange={change}/> Active</label><div className="actions"><button disabled={loading||(editing?!can("EDIT"):!can("CREATE"))}>{editing?"Update":"Create"}</button>{editing&&<button type="button" className="secondary" onClick={reset}>Cancel</button>}</div>{error&&<p className="error">{error}</p>}</form><table><thead><tr><th>ID</th><th>No</th><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(s=><tr key={s.semester_id}><td>{s.semester_id}</td><td>{s.semester_no}</td><td>{s.semester_name}</td><td>{s.is_active?"Active":"Inactive"}</td><td><div className="actions"><button type="button" className="secondary" disabled={!can("EDIT")} onClick={()=>edit(s)}>Edit</button><button type="button" className="danger" disabled={!can("DELETE")} onClick={()=>remove(s.semester_id)}>Delete</button></div></td></tr>)}</tbody></table></PermissionGuard>
+}
